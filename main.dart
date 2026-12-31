@@ -555,11 +555,11 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
   int _providerIndex = 0; 
   Timer? _fallbackTimer;
   Timer? _progressTimer;
-  int _loadGen = 0; // identifies the latest WebView load; callbacks from older loads are ignored
+  int _loadGen = 0;
   double _brightness = 0.5;
   double _volume = 0.5;
   IconData _hudIcon = Icons.brightness_6;
-  double? _hudValue; // shown while swiping brightness / volume
+  double? _hudValue;
   bool _hudLeft = true;
   Timer? _hudTimer;
   double _dragAcc = 0;
@@ -568,6 +568,98 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
   IconData _seekIcon = Icons.forward_10;
   bool _seekRight = true;
   Timer? _seekTimer;
+
+  // ---- AD BLOCKER CONFIGURATION ----
+  static const List<String> _adBlockHosts = [
+    'doubleclick.net', 'googlesyndication.com', 'googleadservices.com',
+    'google-analytics.com', 'googletagmanager.com', 'adservice.google.com',
+    'adsafeprotected.com', 'serving-sys.com', 'adnxs.com', 'rubiconproject.com',
+    'criteo.com', 'criteo.net', 'casalemedia.com', 'moatads.com',
+    'adsrvr.org', 'pubmatic.com', 'openx.net', 'sharethrough.com',
+    'taboola.com', 'outbrain.com', 'revcontent.com', 'popads.net',
+    'popadscdn.net', 'propellerads.com', 'exoclick.com', 'trafficjunky.com',
+    'adsterra.com', 'adcash.com', 'adhitz.com', 'adf.ly', 'adfoc.us',
+    'shorte.st', 'sh.st', 'bc.vc', 'bit.ly', 'tinyurl.com',
+    'exponential.com', 'advertising.com', 'atdmt.com', 'flickr.com',
+    'quantserve.com', 'scorecardresearch.com', 'imrworldwide.com',
+    'comscore.com', 'addthis.com', 'disqus.com', 'hotjar.com',
+    'crazyegg.com', 'mouseflow.com', 'fullstory.com', 'sessioncam.com',
+    'clxmarketing.com', 'tidaltv.com', 'spotxchange.com', 'embedly.com',
+    'cloudflare.com/email-decode', 'bootstrapcdn.com',
+    'kqzyfj.com', 'anrdoezrs.net', 'dpbolvw.net', 'jdoqocy.com',
+    'tkqlhce.com', 'awltovhc.com', 'ltkwj.com', 'qkszng.com',
+    'v11media.com', 'getthebesthere.com', 'top10key.com',
+    'onclkds.com', 'clickadu.com', 'mm-cdn.com', 'himediads.com',
+    'adsco.re', 'adreactor.com', 'trafficfactory.biz', 'eclkmpvn.com',
+    'realsrv.com', 'bidtheatre.com', 'xapads.com', 'adexprt.com',
+    'syndication.realclick.co.kr', 'syndication.exdynsrv.com',
+    'go.trk.h', 'edge.quantserve.com', 'g.doubleclick.net',
+    'tpc.googlesyndication.com', 'pagead2.googlesyndication.com',
+    'static.doubleclick.net', 'securepubads.g.doubleclick.net',
+    'adservice.google.co.in', 'adservice.google.co.uk',
+  ];
+
+  static const List<String> _adKeywords = [
+    'ad', 'ads', 'advert', 'banner', 'popup', 'popunder',
+    'sponsor', 'promo', 'tracking', 'analytics', 'beacon',
+    'pixel', 'impression', 'clicktrack', 'affiliate',
+    '/pagead/', '/ad/', '/ads/', '/banner/', '/popup/',
+    'googleads', 'doubleclick', 'adservice',
+    'googlesyndication', 'adnxs', 'rubicon',
+    'adsrvr', 'pubmatic', 'openx', 'sharethrough',
+    'taboola', 'outbrain', 'revcontent',
+    'criteo', 'moatads', 'casale', 'serving-sys',
+    'propeller', 'popads', 'popadscdn', 'exoclick',
+    'adsterra', 'adcash', 'adhitz', 'exponential',
+    'scorecard', 'imrworldwide', 'comscore',
+    'quantserve', 'addthis', 'hotjar', 'crazyegg',
+    'mouseflow', 'fullstory', 'sessioncam',
+  ];
+
+  static const List<String> _adSelector = '''
+    var _adSelectors = [
+      'iframe[src*="doubleclick"]', 'iframe[src*="ads"]', 'iframe[src*="adservice"]',
+      'iframe[id*="google_ads"]', 'iframe[id*="ad-"]', 'iframe[id*="ads-"]',
+      'div[id*="google_ads"]', 'div[id*="ad-"]', 'div[id*="ads-"]',
+      'div[class*="ad-"]', 'div[class*="ads-"]', 'div[class*="advert"]',
+      'div[class*="banner"]', 'div[class*="popup"]', 'div[class*="sponsor"]',
+      'ins.adsbygoogle', 'amp-ad', 'amp-embed',
+      '[id*="banner"]', '[id*="popup"]', '[id*="sponsor"]',
+      '[class*="banner_"]', '[class*="popup_"]', '[class*="sponsor_"]',
+      '.advertisement', '.ad-container', '.ad-wrapper',
+      '.adsbygoogle', '.adsense', '.adslot',
+      'iframe[src*="propeller"]', 'iframe[src*="popad"]', 'iframe[src*="exoclick"]',
+      'iframe[src*="adsterra"]', 'iframe[src*="adcash"]', 'iframe[src*="adf"]',
+      'iframe[src*="adfoc"]', 'iframe[src*="shorte"]', 'iframe[src*="taboola"]',
+      'iframe[src*="outbrain"]', 'iframe[src*="revcontent"]',
+      'div[data-ad]', 'div[data-adunit]',
+      '.ad-sponsor', '.advertisement-label', '[aria-label="Advertisement"]',
+      'div[style*="z-index: 9999"]', 'div[style*="position: fixed"][style*="bottom"]',
+      'div[style*="position: fixed"][style*="top"][style*="z-index"]',
+      '#interstitial', '#overlay', '#popup', '#advertisement',
+      '.overlay', '.modal', '.popup-overlay',
+      'img[src*="ad."]', 'img[src*="banner"]',
+      'a[href*="go.php"]', 'a[href*="click.php"]', 'a[href*="redirect"]',
+      'a[href*="adf.ly"]', 'a[href*="shorten"]',
+      'div[style*="text-align: center"][style*="margin"]:has(a[target="_blank"])',
+    ];
+    _adSelectors.forEach(function(s) {
+      try {
+        document.querySelectorAll(s).forEach(function(el) {
+          if (el.tagName === 'IFRAME') {
+            el.src = '';
+            el.remove();
+          } else {
+            el.style.display = 'none';
+            el.style.visibility = 'hidden';
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+            el.innerHTML = '';
+          }
+        });
+      } catch(e) {}
+    });
+  ''';
 
   bool get _isSeries =>
       widget.movie.type == 'TV Show' || widget.movie.type == 'Web Series';
@@ -587,7 +679,6 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
     _initLevels();
   }
 
-  // Swipe the left edge for brightness and the right edge for volume.
   Future<void> _initLevels() async {
     try { VolumeController.instance.showSystemUI = false; } catch (_) {}
     try { _brightness = await ScreenBrightness.instance.application; } catch (_) {}
@@ -608,7 +699,6 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
     try { await VolumeController.instance.setVolume(v); } catch (_) {}
   }
 
-  // Left side = brightness, right side = volume. Small finger movements (taps) are ignored.
   void _swipe(DragUpdateDetails d, bool brightness) {
     _dragAcc += d.delta.dy;
     if (!_dragActive) {
@@ -628,7 +718,6 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
     }
   }
 
-  // Moves the video inside the web player by [seconds]. Works only when the player page lets us reach its <video>.
   Future<bool> _seekBy(int seconds) async {
     final c = _controller;
     if (c == null) return false;
@@ -656,7 +745,6 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
     _seekTimer = Timer(const Duration(milliseconds: 900), () { if (mounted) setState(() => _seekText = null); });
   }
 
-  // The web player can't report its position, so add the title to History as soon as it is opened.
   Future<void> _recordWatch() async {
     try {
       await rememberWatchedMovie(widget.movie);
@@ -670,6 +758,208 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
     } catch (_) {}
   }
 
+  // ---- AD BLOCK: JavaScript that blocks ads inside the WebView ----
+  String _getAdBlockJavaScript() {
+    // Build the ad host regex
+    final hostPattern = _adBlockHosts
+        .map((h) => h.replaceAll('.', r'\.').replaceAll('-', r'\-'))
+        .join('|');
+
+    return '''
+(function() {
+  // 1. Block window.open - stop popups
+  var _origOpen = window.open;
+  window.open = function() { 
+    console.log('[AdBlock] Popup blocked');
+    return null; 
+  };
+
+  // 2. Block window.alert that ads use
+  window.alert = function() {};
+
+  // 3. Block navigator.sendBeacon (used by trackers)
+  var _origSendBeacon = navigator.sendBeacon;
+  navigator.sendBeacon = function() { return false; };
+
+  // 4. Override fetch to block ad requests
+  var _origFetch = window.fetch;
+  window.fetch = function(url, opts) {
+    var urlStr = (typeof url === 'string') ? url : (url ? url.url || url.toString() : '');
+    var pattern = /$hostPattern/i;
+    if (pattern.test(urlStr) || /[?&](ad|ads|banner|tracking|click|affiliate)=/i.test(urlStr)) {
+      console.log('[AdBlock] Blocked fetch:', urlStr);
+      return new Promise(function(resolve) {
+        resolve(new Response('', {status: 200, statusText: 'Blocked by AdBlock'}));
+      });
+    }
+    return _origFetch.apply(this, arguments);
+  };
+
+  // 5. Block XMLHttpRequest ad requests
+  var _origXHR = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function(method, url) {
+    var urlStr = (typeof url === 'string') ? url : (url ? url.toString() : '');
+    var pattern = /$hostPattern/i;
+    if (pattern.test(urlStr) || /[?&](ad|ads|banner|tracking|click|affiliate)=/i.test(urlStr)) {
+      console.log('[AdBlock] Blocked XHR:', urlStr);
+      return;
+    }
+    return _origXHR.apply(this, arguments);
+  };
+
+  // 6. Block Image-based tracking (beacon pixels)
+  var _origImage = window.Image;
+  window.Image = function(w, h) {
+    var img = new _origImage(w, h);
+    var origSrc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    try {
+      Object.defineProperty(img, 'src', {
+        set: function(value) {
+          var pattern = /$hostPattern/i;
+          if (pattern.test(value) || /[?&](ad|ads|banner|tracking|pixel|beacon)=/i.test(value)) {
+            console.log('[AdBlock] Blocked image pixel:', value);
+            return;
+          }
+          origSrc.set.call(this, value);
+        }
+      });
+    } catch(e) {}
+    return img;
+  };
+
+  // 7. Create mutation observer to remove ad elements as they appear
+  var _adBlockPatterns = [${_adKeywords.map((k) => "'$k'").join(',')}];
+  function _isAdElement(el) {
+    if (!el || !el.tagName) return false;
+    var tag = el.tagName.toLowerCase();
+    var id = (el.id || '').toLowerCase();
+    var cls = (el.className || '').toLowerCase();
+    var src = (el.src || '').toLowerCase();
+    var data = (el.getAttribute('data-ad') || el.getAttribute('data-adunit') || '').toLowerCase();
+
+    for (var i = 0; i < _adBlockPatterns.length; i++) {
+      var p = _adBlockPatterns[i];
+      if (id.indexOf(p) !== -1 || cls.indexOf(p) !== -1 || src.indexOf(p) !== -1 || data.indexOf(p) !== -1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function _removeAdElement(el) {
+    try {
+      if (el.tagName === 'IFRAME') {
+        el.src = '';
+      }
+      el.style.display = 'none';
+      el.style.visibility = 'hidden';
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+      if (el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    } catch(e) {}
+  }
+
+  // Run on existing elements
+  function _cleanExisting() {
+    $_adSelector
+
+    // Remove full-screen overlay ads
+    var all = document.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      try {
+        var style = window.getComputedStyle(el);
+        var zIndex = parseInt(style.zIndex);
+        var pos = style.position;
+        if (!isNaN(zIndex) && zIndex > 9000 && (pos === 'fixed' || pos === 'absolute')) {
+          // Check if it covers the whole screen (likely overlay ad)
+          var rect = el.getBoundingClientRect();
+          if (rect.width > window.innerWidth * 0.7 && rect.height > window.innerHeight * 0.7) {
+            _removeAdElement(el);
+          }
+        }
+      } catch(e) {}
+
+      if (_isAdElement(el)) {
+        _removeAdElement(el);
+      }
+    }
+  }
+
+  // Watch for new ad elements
+  var _observer = new MutationObserver(function(mutations) {
+    mutations.forEach(function(mutation) {
+      mutation.addedNodes.forEach(function(node) {
+        if (node.nodeType === 1) {
+          if (_isAdElement(node)) {
+            _removeAdElement(node);
+          }
+          // Check children
+          var children = node.querySelectorAll ? node.querySelectorAll('*') : [];
+          for (var i = 0; i < children.length; i++) {
+            if (_isAdElement(children[i])) {
+              _removeAdElement(children[i]);
+            }
+          }
+
+          // Block iframe ads that load dynamically
+          if (node.tagName === 'IFRAME' || node.querySelector('iframe')) {
+            var iframes = node.tagName === 'IFRAME' ? [node] : node.querySelectorAll('iframe');
+            for (var j = 0; j < iframes.length; j++) {
+              var src = iframes[j].src || '';
+              var pattern = /$hostPattern/i;
+              if (pattern.test(src)) {
+                _removeAdElement(iframes[j]);
+              }
+            }
+          }
+        }
+      });
+    });
+  });
+  _observer.observe(document.body || document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['src', 'id', 'class', 'style']
+  });
+
+  // Clean initially
+  _cleanExisting();
+
+  // Clean again after a slight delay (for dynamic ads)
+  setTimeout(_cleanExisting, 1000);
+  setTimeout(_cleanExisting, 3000);
+  setTimeout(_cleanExisting, 5000);
+
+  // Also catch interval-based ad injections
+  var _origSetInterval = window.setInterval;
+  window.setInterval = function(fn, delay) {
+    if (delay < 100) {
+      return 0; // Block fast intervals (often used for ad checks)
+    }
+    return _origSetInterval.apply(this, arguments);
+  };
+
+  // 8. Block document.write used by some ad scripts
+  var _origWrite = document.write;
+  document.write = function() { return; };
+
+  // 9. Prevent redirects via top.location (used by popunders)
+  try {
+    Object.defineProperty(window, 'top', {
+      get: function() { return window; }
+    });
+  } catch(e) {}
+
+  console.log('[AdBlock] Activated');
+  return 'AdBlock activated';
+})();
+''';
+  }
+
   void _loadCurrent({int startAt = 0}) {
     _fallbackTimer?.cancel();
     _progressTimer?.cancel();
@@ -680,7 +970,7 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
       episodeIndex: _episodeIndex,
       startSeconds: startAt
     );
-    
+
     if (url.isEmpty) {
       setState(() { _loading = false; _error = 'Stream link not available.'; });
       return;
@@ -693,39 +983,138 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
       final p = h.split('.');
       return p.length <= 2 ? h : p.sublist(p.length - 2).join('.');
     }
+
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.black)
       ..setNavigationDelegate(NavigationDelegate(
-        // Block non-web links (intent://, market://, etc.) that embed pages fire for ads.
-        // Left alone they end in ERR_UNKNOWN_URL_SCHEME and were treated as a failed server.
-        // Also keep the main page on the provider's own site: ad scripts inside the player
-        // open popups/redirects (e.g. betting sites) that otherwise take over the whole screen.
+        // ---- FIXED AD BLOCKING: Block ALL ad navigation ----
         onNavigationRequest: (request) {
           final uri = Uri.tryParse(request.url);
           final scheme = uri?.scheme.toLowerCase() ?? '';
-          if (scheme == 'http' || scheme == 'https') {
-            if (request.isMainFrame && rootOf(uri!.host.toLowerCase()) != rootOf(embedHost)) {
-              return NavigationDecision.prevent;
-            }
-            return NavigationDecision.navigate;
+
+          // Block non-web links (intent://, market://, etc.)
+          if (scheme != 'http' && scheme != 'https' && scheme != 'about' && scheme != 'data' && scheme != 'blob') {
+            return NavigationDecision.prevent;
           }
-          if (scheme == 'about' || scheme == 'data' || scheme == 'blob') return NavigationDecision.navigate;
-          return NavigationDecision.prevent;
+
+          // Block ad URLs by host
+          if (scheme == 'http' || scheme == 'https') {
+            final host = uri!.host.toLowerCase();
+            final fullUrl = request.url.toLowerCase();
+
+            // Check if this URL matches any known ad host
+            for (final adHost in _adBlockHosts) {
+              if (host.contains(adHost) || fullUrl.contains(adHost)) {
+                return NavigationDecision.prevent;
+              }
+            }
+
+            // Check for ad keywords in URL path
+            final path = uri.path.toLowerCase();
+            for (final kw in ['/pagead/', '/ad/', '/ads/', '/banner/', '/popup/', 
+                             'doubleclick', 'googlead', 'affiliate=', 'click=', 
+                             '?ad=', '&ad=', 'adunit', 'ad_type']) {
+              if (path.contains(kw) || fullUrl.contains(kw)) {
+                return NavigationDecision.prevent;
+              }
+            }
+
+            // Block navigation to different domains (ad redirects/popups)
+            if (request.isMainFrame && rootOf(host) != rootOf(embedHost)) {
+              // Allow only the current embed provider and common CDNs
+              final allowedHosts = ['vidsrc', 'smashystream', '2embed', 'multiembed', 
+                                   'vidfast', 'embed.su', 'embed.smashystream',
+                                   'image.tmdb.org', 'themoviedb.org'];
+              final isAllowed = allowedHosts.any((a) => host.contains(a));
+              if (!isAllowed) {
+                return NavigationDecision.prevent;
+              }
+            }
+          }
+
+          return NavigationDecision.navigate;
         },
         onPageStarted: (_) {
-          if (mounted && gen == _loadGen) setState(() { _loading = true; _error = null; });
+          if (mounted && gen == _loadGen) {
+            setState(() { _loading = true; _error = null; });
+          }
         },
         onPageFinished: (_) {
           if (mounted && gen == _loadGen) {
-            _controller?.runJavaScript("window.open = function(){ console.log('Ad blocked'); };");
+            // Inject ad-blocking JavaScript into the page
+            _controller?.runJavaScript('''
+              window.open = function() { console.log('Ad blocked'); return null; };
+              try {
+                Object.defineProperty(window, 'top', { get: function() { return window; } });
+              } catch(e) {}
+            ''');
+
+            // Run full ad blocker
+            final adJs = _getAdBlockJavaScript();
+            _controller?.runJavaScript(adJs);
+
+            // Inject CSS to hide ad elements
+            _controller?.runJavaScript('''
+(function() {
+  var style = document.createElement('style');
+  style.id = '__flix_adblock_style';
+  style.textContent = `
+    /* Hide common ad containers */
+    [class*="ad-"]:not([class*="adult"]):not([class*="admin"]):not([class*="adventure"]),
+    [class*="ads-"]:not([class*="adsense"]),
+    [id*="ad-"]:not([id*="adult"]),
+    [id*="ads-"],
+    iframe[src*="doubleclick"],
+    iframe[src*="ads"],
+    iframe[src*="adservice"],
+    iframe[src*="popad"],
+    iframe[src*="propeller"],
+    iframe[src*="exoclick"],
+    iframe[src*="adsterra"],
+    iframe[src*="adcash"],
+    iframe[src*="taboola"],
+    iframe[src*="outbrain"],
+    iframe[src*="revcontent"],
+    .adsbygoogle, .adsense, .advertisement,
+    [data-ad], [data-adunit],
+    div[style*="z-index: 999"], 
+    div[style*="z-index: 9999"],
+    div[style*="z-index: 99999"],
+    div[style*="position: fixed"][style*="bottom"],
+    div[style*="position: fixed"][style*="top"]:not([role]),
+    .overlay:not([role="dialog"]):not([role="alertdialog"]),
+    #interstitial, #overlay, #popup,
+    [aria-label="Advertisement"],
+    .ad-container, .ad-wrapper, .ad-sponsor {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      overflow: hidden !important;
+      position: absolute !important;
+      z-index: -9999 !important;
+    }
+    /* Ensure video element is visible */
+    video, .video-js, .jwplayer, .mejs-container,
+    [class*="player"], [id*="player"],
+    [class*="video"], [id*="video"] {
+      display: block !important;
+      visibility: visible !important;
+      z-index: auto !important;
+    }
+  `;
+  document.head.appendChild(style);
+})();
+''');
+
             setState(() => _loading = false);
             _startProgressTracker();
           }
         },
         onWebResourceError: (e) {
-          // Ignore errors from a replaced WebView and from ads/trackers/images inside the page.
-          // Only a failure of the main page means the server is really down.
           if (!mounted || gen != _loadGen) return;
           if (e.isForMainFrame == false) return;
           setState(() { _loading = false; _error = 'Server connect nahi ho paya. Internet ya server check karein.'; });
@@ -733,10 +1122,10 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
         },
       ))
       ..loadRequest(Uri.parse(url));
-    // Stop whatever the previous page was playing (WebViewController has no dispose(); the old view is released with its widget).
+
     try { oldController?.loadHtmlString('').catchError((_) {}); } catch (_) {}
 
-    _fallbackTimer = Timer(const Duration(seconds: 25), () {
+    _fallbackTimer = Timer(const Duration(seconds: 30), () {
       if (mounted && _loading && _error == null) {
         _tryNextProvider();
       }
@@ -785,8 +1174,7 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
     _progressTimer?.cancel();
     _hudTimer?.cancel();
     _seekTimer?.cancel();
-    _loadGen++; // ignore late callbacks from the page we are closing
-    // WebViewController has no dispose(). Blank the page so video/audio stops as soon as the screen closes.
+    _loadGen++;
     try { _controller?.loadHtmlString('').catchError((_) {}); } catch (_) {}
     try { ScreenBrightness.instance.resetApplicationScreenBrightness().catchError((_) {}); } catch (_) {}
     try { VolumeController.instance.showSystemUI = true; } catch (_) {}
@@ -861,7 +1249,7 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
             )
           else if (_controller != null)
             WebViewWidget(key: ObjectKey(_controller), controller: _controller!),
-            
+
           if (_loading && _error == null)
             const Center(
               child: Column(
@@ -873,11 +1261,10 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
                 ],
               ),
             ),
-            
+
           if (_error == null)
             Positioned.fill(
               child: Padding(
-                // Leaves the top bar and the player's own bottom controls untouched.
                 padding: const EdgeInsets.only(top: 64, bottom: 96),
                 child: Row(children: [
                   Expanded(flex: 3, child: GestureDetector(
@@ -1007,7 +1394,7 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
               ),
             ),
           ),
-          
+
           if (_isSeries && _error == null && !_loading)
             Positioned(
               bottom: 12, left: 12, right: 12,
