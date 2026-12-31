@@ -758,95 +758,136 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
     } catch (_) {}
   }
 
-  // ---- AD BLOCK: JavaScript that blocks ads inside the WebView ----
+ // ---- AD BLOCKER: Clean, simple JavaScript that works ----
   String _getAdBlockJavaScript() {
-    // Build the ad host regex
-    final hostPattern = _adBlockHosts
-        .map((h) => h.replaceAll('.', r'\.').replaceAll('-', r'\-'))
-        .join('|');
-
-    return '''
+    return r'''
 (function() {
-  // 1. Block window.open - stop popups
-  var _origOpen = window.open;
-  window.open = function() { 
-    console.log('[AdBlock] Popup blocked');
-    return null; 
-  };
+  // Block window.open - stop popups
+  window.open = function() { return null; };
 
-  // 2. Block window.alert that ads use
+  // Block alert
   window.alert = function() {};
 
-  // 3. Block navigator.sendBeacon (used by trackers)
-  var _origSendBeacon = navigator.sendBeacon;
+  // Block navigator.sendBeacon (trackers)
   navigator.sendBeacon = function() { return false; };
 
-  // 4. Override fetch to block ad requests
-  var _origFetch = window.fetch;
-  window.fetch = function(url, opts) {
-    var urlStr = (typeof url === 'string') ? url : (url ? url.url || url.toString() : '');
-    var pattern = /$hostPattern/i;
-    if (pattern.test(urlStr) || /[?&](ad|ads|banner|tracking|click|affiliate)=/i.test(urlStr)) {
-      console.log('[AdBlock] Blocked fetch:', urlStr);
-      return new Promise(function(resolve) {
-        resolve(new Response('', {status: 200, statusText: 'Blocked by AdBlock'}));
-      });
+  // List of ad domains to block
+  var blockedHosts = [
+    'doubleclick.net', 'googlesyndication.com', 'googleadservices.com',
+    'google-analytics.com', 'googletagmanager.com', 'adservice.google.com',
+    'adsafeprotected.com', 'serving-sys.com', 'adnxs.com', 'rubiconproject.com',
+    'criteo.com', 'criteo.net', 'casalemedia.com', 'moatads.com',
+    'adsrvr.org', 'pubmatic.com', 'openx.net', 'sharethrough.com',
+    'taboola.com', 'outbrain.com', 'revcontent.com', 'popads.net',
+    'popadscdn.net', 'propellerads.com', 'exoclick.com', 'trafficjunky.com',
+    'adsterra.com', 'adcash.com', 'adhitz.com', 'adf.ly', 'adfoc.us',
+    'shorte.st', 'sh.st', 'bc.vc',
+    'exponential.com', 'advertising.com', 'atdmt.com',
+    'quantserve.com', 'scorecardresearch.com', 'imrworldwide.com',
+    'comscore.com', 'addthis.com', 'disqus.com', 'hotjar.com',
+    'crazyegg.com', 'mouseflow.com', 'fullstory.com', 'sessioncam.com',
+    'clxmarketing.com', 'tidaltv.com', 'spotxchange.com', 'embedly.com',
+    'kqzyfj.com', 'anrdoezrs.net', 'dpbolvw.net', 'jdoqocy.com',
+    'tkqlhce.com', 'awltovhc.com', 'ltkwj.com', 'qkszng.com',
+    'v11media.com', 'onclkds.com', 'clickadu.com', 'mm-cdn.com',
+    'himediads.com', 'adsco.re', 'adreactor.com', 'trafficfactory.biz',
+    'eclkmpvn.com', 'realsrv.com', 'bidtheatre.com', 'xapads.com',
+    'adexprt.com', 'syndication.exdynsrv.com',
+    'tpc.googlesyndication.com', 'pagead2.googlesyndication.com',
+    'static.doubleclick.net', 'securepubads.g.doubleclick.net',
+    'adservice.google.co.in', 'adservice.google.co.uk',
+    'pagead2.googlesyndication.com',
+    'go.trk.h', 'edge.quantserve.com',
+    'ads-id.com', 'adition.de',
+    'adzerk.net', 'adzerk.com', 'ezodn.com',
+    'amazon-adsystem.com', 'aax.amazon-adsystem.com',
+    'amzn.to', 'amzn.com',
+    'bidswitch.net', 'bidswitch.com',
+    'bluekai.com', 'blueoxtech.com',
+    'contextweb.com', 'crwdcntrl.net',
+    'demdex.net', 'dpm.demdex.net',
+    'exelator.com', 'exelator.net',
+    'fiverr.com', 'fiverr',
+    'fonts.googleapis.com', 'fonts.gstatic.com',
+    'googlevideo.com/ads/',
+    'imasdk.googleapis.com',
+    'lijit.com', 'loopme.com', 'loopme.me',
+    'media.net', 'media.net',
+    'mrpdata.net', 'mrpdata.com',
+    'nativo.com', 'nativeads.com',
+    'netseer.com', 'netseer.net',
+    'onclickads.net', 'onclkads.com',
+    'openx.com', 'openx.net',
+    'optimizely.com', 'optimizely',
+    'pubnub.com', 'pubnub.net',
+    'pushcrew.com', 'pushcrew.net',
+    'pushly.com', 'pushly.net',
+    'pushengage.com', 'pushengage.net',
+    'quora.com', 'quora',
+    'revcontent.com', 'revcontent.net',
+    'rubiconproject.com', 'rubiconproject.net',
+    'skimresources.com', 'skimresources.net',
+    'skimlinks.com', 'skimlinks.net',
+    'sonobi.com', 'sonobi.net',
+    'sovrn.com', 'sovrn.net',
+    'spotx.tv', 'spotxchange.com',
+    'stackadapt.com', 'stackadapt.net',
+    'steadyhq.com', 'steadyhq.net',
+    'tapad.com', 'tapad.net',
+    'thetracker.com', 'thetracker.net',
+    'tidaltv.com', 'tidaltv.net',
+    'tracker.com', 'tracker.net',
+    'tribalfusion.com', 'tribalfusion.net',
+    'tritondigital.com', 'tritondigital.net',
+    'turn.com', 'turn.net',
+    'typekit.com', 'typekit.net',
+    'udmserve.net', 'udmserve.com',
+    'undertone.com', 'undertone.net',
+    'usefathom.com', 'usefathom.net',
+    'valueclick.com', 'valueclick.net',
+    'velti.com', 'velti.net',
+    'vi.ai', 'vi.net',
+    'videoamp.com', 'videoamp.net',
+    'vidible.tv', 'vidible.net',
+    'vimeo.com', 'vimeo.net',
+    'visiblemeasures.com', 'visiblemeasures.net',
+    'w55c.net', 'w55c.com',
+    'weborama.com', 'weborama.net',
+    'widespace.com', 'widespace.net',
+    'yieldmo.com', 'yieldmo.net',
+    'yieldopedia.com', 'yieldopedia.net',
+    'yldbt.com', 'yldbt.net',
+    'zdbb.net', 'zdbb.com',
+    'zypmedia.com', 'zypmedia.net',
+    'outbrainimg.com', 'outbrainimg.net',
+    'taboola.com/pixel/', 'taboola.com/track/',
+    'revcontent.com/static/', 'revcontent.com/api/',
+  ];
+
+  function isAdUrl(url) {
+    if (!url) return false;
+    url = url.toLowerCase();
+    // Check blocked hosts
+    for (var i = 0; i < blockedHosts.length; i++) {
+      if (url.indexOf(blockedHosts[i]) !== -1) return true;
     }
-    return _origFetch.apply(this, arguments);
-  };
-
-  // 5. Block XMLHttpRequest ad requests
-  var _origXHR = XMLHttpRequest.prototype.open;
-  XMLHttpRequest.prototype.open = function(method, url) {
-    var urlStr = (typeof url === 'string') ? url : (url ? url.toString() : '');
-    var pattern = /$hostPattern/i;
-    if (pattern.test(urlStr) || /[?&](ad|ads|banner|tracking|click|affiliate)=/i.test(urlStr)) {
-      console.log('[AdBlock] Blocked XHR:', urlStr);
-      return;
-    }
-    return _origXHR.apply(this, arguments);
-  };
-
-  // 6. Block Image-based tracking (beacon pixels)
-  var _origImage = window.Image;
-  window.Image = function(w, h) {
-    var img = new _origImage(w, h);
-    var origSrc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
-    try {
-      Object.defineProperty(img, 'src', {
-        set: function(value) {
-          var pattern = /$hostPattern/i;
-          if (pattern.test(value) || /[?&](ad|ads|banner|tracking|pixel|beacon)=/i.test(value)) {
-            console.log('[AdBlock] Blocked image pixel:', value);
-            return;
-          }
-          origSrc.set.call(this, value);
-        }
-      });
-    } catch(e) {}
-    return img;
-  };
-
-  // 7. Create mutation observer to remove ad elements as they appear
-  var _adBlockPatterns = [${_adKeywords.map((k) => "'$k'").join(',')}];
-  function _isAdElement(el) {
-    if (!el || !el.tagName) return false;
-    var tag = el.tagName.toLowerCase();
-    var id = (el.id || '').toLowerCase();
-    var cls = (el.className || '').toLowerCase();
-    var src = (el.src || '').toLowerCase();
-    var data = (el.getAttribute('data-ad') || el.getAttribute('data-adunit') || '').toLowerCase();
-
-    for (var i = 0; i < _adBlockPatterns.length; i++) {
-      var p = _adBlockPatterns[i];
-      if (id.indexOf(p) !== -1 || cls.indexOf(p) !== -1 || src.indexOf(p) !== -1 || data.indexOf(p) !== -1) {
-        return true;
-      }
+    // Check ad keywords in path
+    var keywords = ['/pagead/', '/ad/',
+      '/banner/', '/popup/', '/popunder/',
+      'affiliate=', 'click=', 'track=',
+      '?ad=', '&ad=', 'adunit=', 'ad_type=',
+      'pixel=', 'beacon=', 'impression=',
+      'utm_source', 'utm_medium', 'utm_campaign',
+      'ref=', 'referrer=',
+    ];
+    for (var i = 0; i < keywords.length; i++) {
+      if (url.indexOf(keywords[i]) !== -1) return true;
     }
     return false;
   }
 
-  function _removeAdElement(el) {
+  // Remove ad elements
+  function removeAdElement(el) {
     try {
       if (el.tagName === 'IFRAME') {
         el.src = '';
@@ -855,106 +896,124 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
       el.style.visibility = 'hidden';
       el.style.opacity = '0';
       el.style.pointerEvents = 'none';
+      el.style.width = '0';
+      el.style.height = '0';
+      el.style.position = 'absolute';
+      el.style.zIndex = '-9999';
       if (el.parentNode) {
         el.parentNode.removeChild(el);
       }
     } catch(e) {}
   }
 
-  // Run on existing elements
-  function _cleanExisting() {
-    $_adSelector
+  function isAdElement(el) {
+    if (!el || !el.tagName) return false;
+    var id = (el.id || '').toLowerCase();
+    var cls = (el.className || '').toLowerCase();
+    var src = (el.src || '').toLowerCase();
+    var href = (el.href || '').toLowerCase();
+
+    // Check iframe sources
+    if (el.tagName === 'IFRAME' && isAdUrl(src)) return true;
+
+    // Check anchor links
+    if (el.tagName === 'A' && isAdUrl(href)) return true;
+
+    // Check id and class patterns
+    var patterns = ['ad-', 'ads-', 'advert', 'banner', 'popup', 'popunder',
+      'sponsor', 'promo', 'tracking', 'analytics', 'beacon',
+      'overlay', 'interstitial', 'modal-backdrop'];
+    for (var i = 0; i < patterns.length; i++) {
+      if (id.indexOf(patterns[i]) !== -1 || cls.indexOf(patterns[i]) !== -1) return true;
+    }
+    return false;
+  }
+
+  // Clean the page
+  function cleanAds() {
+    // Remove iframes with ad sources
+    var iframes = document.querySelectorAll('iframe');
+    for (var i = 0; i < iframes.length; i++) {
+      var src = iframes[i].src || '';
+      if (isAdUrl(src)) {
+        removeAdElement(iframes[i]);
+      }
+    }
+
+    // Remove ad elements by selectors
+    var selectors = [
+      'ins.adsbygoogle', 'amp-ad', 'amp-embed',
+      '.advertisement', '.ad-container', '.ad-wrapper',
+      '.adsbygoogle', '.adsense', '.adslot',
+      '[aria-label="Advertisement"]', '[aria-label="advertisement"]',
+      '[data-ad]', '[data-adunit]',
+      '#interstitial', '#overlay', '#popup-ad',
+    ];
+    for (var i = 0; i < selectors.length; i++) {
+      try {
+        var els = document.querySelectorAll(selectors[i]);
+        for (var j = 0; j < els.length; j++) {
+          removeAdElement(els[j]);
+        }
+      } catch(e) {}
+    }
 
     // Remove full-screen overlay ads
-    var all = document.querySelectorAll('*');
+    var all = document.querySelectorAll('div, section');
     for (var i = 0; i < all.length; i++) {
-      var el = all[i];
       try {
-        var style = window.getComputedStyle(el);
-        var zIndex = parseInt(style.zIndex);
-        var pos = style.position;
-        if (!isNaN(zIndex) && zIndex > 9000 && (pos === 'fixed' || pos === 'absolute')) {
-          // Check if it covers the whole screen (likely overlay ad)
+        var el = all[i];
+        var zIndex = parseInt(el.style.zIndex) || 0;
+        if (zIndex > 9000) {
           var rect = el.getBoundingClientRect();
-          if (rect.width > window.innerWidth * 0.7 && rect.height > window.innerHeight * 0.7) {
-            _removeAdElement(el);
+          if (rect.width > window.innerWidth * 0.5 && rect.height > window.innerHeight * 0.5) {
+            removeAdElement(el);
           }
         }
       } catch(e) {}
+    }
 
-      if (_isAdElement(el)) {
-        _removeAdElement(el);
+    // Check all elements
+    all = document.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      if (isAdElement(all[i])) {
+        removeAdElement(all[i]);
       }
     }
   }
 
-  // Watch for new ad elements
-  var _observer = new MutationObserver(function(mutations) {
-    mutations.forEach(function(mutation) {
-      mutation.addedNodes.forEach(function(node) {
-        if (node.nodeType === 1) {
-          if (_isAdElement(node)) {
-            _removeAdElement(node);
+  // Watch for new elements
+  var observer = new MutationObserver(function(mutations) {
+    for (var i = 0; i < mutations.length; i++) {
+      var addedNodes = mutations[i].addedNodes;
+      for (var j = 0; j < addedNodes.length; j++) {
+        var node = addedNodes[j];
+        if (node.nodeType === 1) { // Element node
+          if (isAdElement(node)) {
+            removeAdElement(node);
           }
           // Check children
-          var children = node.querySelectorAll ? node.querySelectorAll('*') : [];
-          for (var i = 0; i < children.length; i++) {
-            if (_isAdElement(children[i])) {
-              _removeAdElement(children[i]);
-            }
-          }
-
-          // Block iframe ads that load dynamically
-          if (node.tagName === 'IFRAME' || node.querySelector('iframe')) {
-            var iframes = node.tagName === 'IFRAME' ? [node] : node.querySelectorAll('iframe');
-            for (var j = 0; j < iframes.length; j++) {
-              var src = iframes[j].src || '';
-              var pattern = /$hostPattern/i;
-              if (pattern.test(src)) {
-                _removeAdElement(iframes[j]);
+          if (node.querySelectorAll) {
+            var children = node.querySelectorAll('*');
+            for (var k = 0; k < children.length; k++) {
+              if (isAdElement(children[k])) {
+                removeAdElement(children[k]);
               }
             }
           }
         }
-      });
-    });
-  });
-  _observer.observe(document.body || document.documentElement, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['src', 'id', 'class', 'style']
-  });
-
-  // Clean initially
-  _cleanExisting();
-
-  // Clean again after a slight delay (for dynamic ads)
-  setTimeout(_cleanExisting, 1000);
-  setTimeout(_cleanExisting, 3000);
-  setTimeout(_cleanExisting, 5000);
-
-  // Also catch interval-based ad injections
-  var _origSetInterval = window.setInterval;
-  window.setInterval = function(fn, delay) {
-    if (delay < 100) {
-      return 0; // Block fast intervals (often used for ad checks)
+      }
     }
-    return _origSetInterval.apply(this, arguments);
-  };
+  });
 
-  // 8. Block document.write used by some ad scripts
-  var _origWrite = document.write;
-  document.write = function() { return; };
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+    cleanAds();
+    setTimeout(cleanAds, 1000);
+    setTimeout(cleanAds, 3000);
+    setTimeout(cleanAds, 5000);
+  }
 
-  // 9. Prevent redirects via top.location (used by popunders)
-  try {
-    Object.defineProperty(window, 'top', {
-      get: function() { return window; }
-    });
-  } catch(e) {}
-
-  console.log('[AdBlock] Activated');
   return 'AdBlock activated';
 })();
 ''';
