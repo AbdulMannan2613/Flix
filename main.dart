@@ -643,6 +643,7 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
   bool get _isSeries =>
       widget.movie.type == 'TV Show' || widget.movie.type == 'Web Series';
 
+  int get _episodeCount => 100; // Unlimited episodes - server handle karega
   // Bottom episode bar mein change:
 if (_isSeries && _error == null && !_loading)
   Positioned(
@@ -1341,10 +1342,9 @@ setTimeout(function() {
             ),
 
           if (_error == null)
-            Positioned.fill(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 64, bottom: 96),
-                child: Row(children: [
+            Positioned(
+              left: 0, top: 64, right: 0, bottom: 96,
+              child: Row(children: [
                   Expanded(flex: 3, child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onDoubleTap: () => _doubleTapSeek(-10),
@@ -1358,14 +1358,15 @@ setTimeout(function() {
                     onVerticalDragStart: (_) { _dragAcc = 0; _dragActive = false; },
                     onVerticalDragUpdate: (d) => _swipe(d, false),
                     child: const SizedBox.expand())),
-                ]),
-              ),
+              ]),
             ),
 
           if (_hudValue != null)
             Positioned(
-              top: 0, bottom: 0,
-              left: _hudLeft ? 32 : null, right: _hudLeft ? null : 32,
+              left: _hudLeft ? 32 : null,
+              top: 0,
+              right: _hudLeft ? null : 32,
+              bottom: 0,
               child: IgnorePointer(
                 child: Center(
                   child: Container(
@@ -1393,8 +1394,10 @@ setTimeout(function() {
 
           if (_seekText != null)
             Positioned(
-              top: 0, bottom: 0,
-              left: _seekRight ? null : 48, right: _seekRight ? 48 : null,
+              left: _seekRight ? null : 48,
+              top: 0,
+              right: _seekRight ? 48 : null,
+              bottom: 0,
               child: IgnorePointer(
                 child: Center(
                   child: Container(
@@ -1411,7 +1414,7 @@ setTimeout(function() {
             ),
 
           Positioned(
-            top: 0, left: 0, right: 0,
+            left: 0, top: 0, right: 0, bottom: null,
             child: SafeArea(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -1475,7 +1478,10 @@ setTimeout(function() {
 
           if (_isSeries && _error == null && !_loading)
             Positioned(
-              bottom: 12, left: 12, right: 12,
+              left: 12,
+              bottom: 12,
+              right: 12,
+              top: null,
               child: SafeArea(
                 child: Center(
                   child: Container(
@@ -1490,10 +1496,10 @@ setTimeout(function() {
                           label: const Text('Prev', style: TextStyle(color: Colors.white)),
                         ),
                         const SizedBox(width: 8),
-                        Text('${_episodeIndex + 1} / $_episodeCount', style: const TextStyle(color: Colors.white)),
+                        Text('Ep ${_episodeIndex + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                         const SizedBox(width: 8),
                         TextButton.icon(
-                          onPressed: _episodeIndex + 1 < _episodeCount ? () { setState(() { _episodeIndex++; _loading = true; }); _loadCurrent(); } : null,
+                          onPressed: () { setState(() { _episodeIndex++; _loading = true; }); _loadCurrent(); },
                           icon: const Icon(Icons.skip_next, color: Colors.white, size: 20),
                           label: const Text('Next', style: TextStyle(color: Colors.white)),
                         ),
@@ -1503,11 +1509,6 @@ setTimeout(function() {
                 ),
               ),
             ),
-        ]),
-      ),
-    );
-  }
-}
 
 // ---------------- APP LANGUAGE ----------------
 class Lang {
