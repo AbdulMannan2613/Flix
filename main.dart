@@ -644,39 +644,7 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
       widget.movie.type == 'TV Show' || widget.movie.type == 'Web Series';
 
   int get _episodeCount => 100; // Unlimited episodes - server handle karega
-  // Bottom episode bar mein change:
-if (_isSeries && _error == null && !_loading)
-  Positioned(
-    bottom: 12, left: 12, right: 12,
-    child: SafeArea(
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(30)),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextButton.icon(
-                onPressed: _episodeIndex > 0 ? () { setState(() { _episodeIndex--; _loading = true; }); _loadCurrent(); } : null,
-                icon: const Icon(Icons.skip_previous, color: Colors.white, size: 20),
-                label: const Text('Prev', style: TextStyle(color: Colors.white)),
-              ),
-              const SizedBox(width: 8),
-              // Show actual episode number instead of /3
-              Text('Ep ${_episodeIndex + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              const SizedBox(width: 8),
-              TextButton.icon(
-                // Allow next always - server will handle if episode exists
-                onPressed: () { setState(() { _episodeIndex++; _loading = true; }); _loadCurrent(); },
-                icon: const Icon(Icons.skip_next, color: Colors.white, size: 20),
-                label: const Text('Next', style: TextStyle(color: Colors.white)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  ),
+  
   @override
   void initState() {
     super.initState();
@@ -1104,7 +1072,7 @@ if (_isSeries && _error == null && !_loading)
             if (host != currentHost && !host.contains(currentHost) && !currentHost.contains(host)) {
               // Allow common CDNs
               final allowed = ['vidsrc', 'smashystream', '2embed', 'multiembed',
-                              'vidfast', ' 'image.tmdb.org', 'themoviedb.org'];
+                              'vidfast', 'image.tmdb.org', 'themoviedb.org'];
               bool ok = false;
               for (final a in allowed) {
                 if (host.contains(a)) { ok = true; break; }
@@ -1121,13 +1089,11 @@ if (_isSeries && _error == null && !_loading)
           }
         },
 onPageFinished: (_) {
-          if (mounted && gen == _loadGen) {
-            _controller?.runJavaScript("window.open=function(){return null};window.alert=function(){};");
-            _controller?.runJavaScript(_getAdBlockJavaScript());
-            // Extra: block center overlays continuously
-            _controller?.runJavaScript("""
+  if (mounted && gen == _loadGen) {
+    _controller?.runJavaScript("window.open=function(){return null};window.alert=function(){};");
+    _controller?.runJavaScript(_getAdBlockJavaScript());
+    _controller?.runJavaScript("""
 (function() {
-  // Har second check karo koi ad to nahi aaya
   setInterval(function() {
     var all = document.querySelectorAll('div, iframe, section');
     for (var i = 0; i < all.length; i++) {
@@ -1140,33 +1106,14 @@ onPageFinished: (_) {
           var r = el.getBoundingClientRect();
           var w = r.width, h = r.height;
           var vw = window.innerWidth, vh = window.innerHeight;
-          // Small square overlays (ads) in center
           if (w < 500 && h < 500 && w > 30 && h > 30) {
             var cx = r.left + w/2, cy = r.top + h/2;
             var centerX = vw/2 - w*2 < cx && cx < vw/2 + w*2;
             var centerY = vh/2 - h*2 < cy && cy < vh/2 + h*2;
-            if (centerX && centerY) {
-              el.remove();
-              continue;
-            }
+            if (centerX && centerY) { el.remove(); continue; }
           }
-          // Agar page load hua lekin blank hai to next server pe jao
-_controller?.runJavaScript("""
-setTimeout(function() {
-  var bodyText = document.body ? document.body.innerText.trim() : '';
-  var hasVideo = document.querySelector('video') !== null;
-  if (!hasVideo && bodyText.length < 50) {
-    // Blank page ya verification page
-    window._blankPage = true;
-  }
-}, 3000);
-""");
-          // Full-screen overlays
-          if (w > vw * 0.5 && h > vh * 0.5) {
-            el.remove();
-          }
+          if (w > vw * 0.5 && h > vh * 0.5) { el.remove(); }
         }
-        // Also check - if element has onclick that opens new window
         if (el.hasAttribute && el.hasAttribute('onclick')) {
           var oc = el.getAttribute('onclick');
           if (oc && (oc.indexOf('open') !== -1 || oc.indexOf('window') !== -1)) {
@@ -1178,10 +1125,10 @@ setTimeout(function() {
   }, 500);
 })();
 """);
-            setState(() => _loading = false);
-            _startProgressTracker();
-          }
-        },
+    setState(() => _loading = false);
+    _startProgressTracker();
+  }
+},
         onWebResourceError: (e) {
           if (!mounted || gen != _loadGen) return;
           if (e.isForMainFrame == false) return;
