@@ -499,10 +499,10 @@ class NexStreamHelper {
       return 'https://vidsrc.xyz/embed/movie?tmdb=$id$timeParam';
     }
     
-    // Server 3: Vidlink.pro
-    if (providerIndex == 2) {
-      if (isTv) return 'https://vidlink.pro/playere.php?tmdb=$id&season=$season&episode=$ep';
-      return 'https://vidlink.pro/playere.php?tmdb=$id';
+    // Server 3: VidLink.pro
+    if (providerIndex == 7) {
+      if (isTv) return 'https://vidlink.pro/tv/$id/$season/$ep?autoplay=true${startSeconds > 0 ? '&t=$startSeconds' : ''}';
+      return 'https://vidlink.pro/movie/$id?autoplay=true${startSeconds > 0 ? '&t=$startSeconds' : ''}';
     }
     
     // Server 4: VidFast
@@ -643,9 +643,39 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
   bool get _isSeries =>
       widget.movie.type == 'TV Show' || widget.movie.type == 'Web Series';
 
-  int get _episodeCount =>
-      widget.movie.episodes.isNotEmpty ? widget.movie.episodes.length : 3;
-
+  // Bottom episode bar mein change:
+if (_isSeries && _error == null && !_loading)
+  Positioned(
+    bottom: 12, left: 12, right: 12,
+    child: SafeArea(
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(30)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton.icon(
+                onPressed: _episodeIndex > 0 ? () { setState(() { _episodeIndex--; _loading = true; }); _loadCurrent(); } : null,
+                icon: const Icon(Icons.skip_previous, color: Colors.white, size: 20),
+                label: const Text('Prev', style: TextStyle(color: Colors.white)),
+              ),
+              const SizedBox(width: 8),
+              // Show actual episode number instead of /3
+              Text('Ep ${_episodeIndex + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                // Allow next always - server will handle if episode exists
+                onPressed: () { setState(() { _episodeIndex++; _loading = true; }); _loadCurrent(); },
+                icon: const Icon(Icons.skip_next, color: Colors.white, size: 20),
+                label: const Text('Next', style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  ),
   @override
   void initState() {
     super.initState();
@@ -1073,7 +1103,7 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
             if (host != currentHost && !host.contains(currentHost) && !currentHost.contains(host)) {
               // Allow common CDNs
               final allowed = ['vidsrc', 'smashystream', '2embed', 'multiembed',
-                              'vidfast', 'embed.su', 'image.tmdb.org', 'themoviedb.org'];
+                              'vidfast', ' 'image.tmdb.org', 'themoviedb.org'];
               bool ok = false;
               for (final a in allowed) {
                 if (host.contains(a)) { ok = true; break; }
@@ -1089,72 +1119,64 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
             setState(() { _loading = true; _error = null; });
           }
         },
-   onPageFinished: (_) {
+onPageFinished: (_) {
           if (mounted && gen == _loadGen) {
-            // Simple ad-block injection
-            _controller?.runJavaScript("""
-              window.open = function() { return null; };
-              window.alert = function() {};
-            """);
-
-            // Inject full ad blocker
-            final adJs = _getAdBlockJavaScript();
-            _controller?.runJavaScript(adJs);
-
-            // Inject CSS to hide ad containers
+            _controller?.runJavaScript("window.open=function(){return null};window.alert=function(){};");
+            _controller?.runJavaScript(_getAdBlockJavaScript());
+            // Extra: block center overlays continuously
             _controller?.runJavaScript("""
 (function() {
-  var style = document.createElement('style');
-  style.id = '__flix_adblock_style';
-  style.textContent = [
-    '[class*="ad-"]:not([class*="adult"]):not([class*="admin"]):not([class*="adventure"]),',
-    '[class*="ads-"]:not([class*="adsense"]),',
-    '[id*="ad-"]:not([id*="adult"]),',
-    '[id*="ads-"],',
-    'iframe[src*="doubleclick"],',
-    'iframe[src*="ads"],',
-    'iframe[src*="adservice"],',
-    'iframe[src*="popad"],',
-    'iframe[src*="propeller"],',
-    'iframe[src*="exoclick"],',
-    'iframe[src*="adsterra"],',
-    'iframe[src*="adcash"],',
-    'iframe[src*="taboola"],',
-    'iframe[src*="outbrain"],',
-    'iframe[src*="revcontent"],',
-    '.adsbygoogle, .adsense, .advertisement,',
-    '[data-ad], [data-adunit],',
-    'div[style*="z-index: 999"],',
-    'div[style*="z-index: 9999"],',
-    'div[style*="z-index: 99999"],',
-    'div[style*="position: fixed"][style*="bottom"],',
-    'div[style*="position: fixed"][style*="top"]:not([role]),',
-    '.overlay:not([role="dialog"]):not([role="alertdialog"]),',
-    '#interstitial, #overlay, #popup,',
-    '[aria-label="Advertisement"],',
-    '.ad-container, .ad-wrapper, .ad-sponsor {',
-    '  display: none !important;',
-    '  visibility: hidden !important;',
-    '  opacity: 0 !important;',
-    '  pointer-events: none !important;',
-    '  width: 0 !important;',
-    '  height: 0 !important;',
-    '  overflow: hidden !important;',
-    '  position: absolute !important;',
-    '  z-index: -9999 !important;',
-    '}',
-    'video, .video-js, .jwplayer, .mejs-container,',
-    '[class*="player"], [id*="player"],',
-    '[class*="video"], [id*="video"] {',
-    '  display: block !important;',
-    '  visibility: visible !important;',
-    '  z-index: auto !important;',
-    '}'
-  ].join('\\n');
-  document.head.appendChild(style);
+  // Har second check karo koi ad to nahi aaya
+  setInterval(function() {
+    var all = document.querySelectorAll('div, iframe, section');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      try {
+        var style = window.getComputedStyle(el);
+        var z = parseInt(style.zIndex);
+        var pos = style.position;
+        if (!isNaN(z) && z > 500 && (pos === 'fixed' || pos === 'absolute')) {
+          var r = el.getBoundingClientRect();
+          var w = r.width, h = r.height;
+          var vw = window.innerWidth, vh = window.innerHeight;
+          // Small square overlays (ads) in center
+          if (w < 500 && h < 500 && w > 30 && h > 30) {
+            var cx = r.left + w/2, cy = r.top + h/2;
+            var centerX = vw/2 - w*2 < cx && cx < vw/2 + w*2;
+            var centerY = vh/2 - h*2 < cy && cy < vh/2 + h*2;
+            if (centerX && centerY) {
+              el.remove();
+              continue;
+            }
+          }
+          // Agar page load hua lekin blank hai to next server pe jao
+_controller?.runJavaScript("""
+setTimeout(function() {
+  var bodyText = document.body ? document.body.innerText.trim() : '';
+  var hasVideo = document.querySelector('video') !== null;
+  if (!hasVideo && bodyText.length < 50) {
+    // Blank page ya verification page
+    window._blankPage = true;
+  }
+}, 3000);
+""");
+          // Full-screen overlays
+          if (w > vw * 0.5 && h > vh * 0.5) {
+            el.remove();
+          }
+        }
+        // Also check - if element has onclick that opens new window
+        if (el.hasAttribute && el.hasAttribute('onclick')) {
+          var oc = el.getAttribute('onclick');
+          if (oc && (oc.indexOf('open') !== -1 || oc.indexOf('window') !== -1)) {
+            el.removeAttribute('onclick');
+          }
+        }
+      } catch(e) {}
+    }
+  }, 500);
 })();
 """);
-
             setState(() => _loading = false);
             _startProgressTracker();
           }
@@ -1170,7 +1192,7 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
 
     try { oldController?.loadHtmlString('').catchError((_) {}); } catch (_) {}
 
-    _fallbackTimer = Timer(const Duration(seconds: 30), () {
+    _fallbackTimer = Timer(const Duration(seconds: 40), () {
       if (mounted && _loading && _error == null) {
         _tryNextProvider();
       }
@@ -1195,22 +1217,33 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
   }
 
   void _tryNextProvider({bool silent = false}) {
-    if (!mounted) return;
-    if (_providerIndex < NexStreamHelper.providerNames.length - 1) {
-      setState(() {
-        _providerIndex++;
-        _loading = true;
-        _error = null;
+  if (!mounted) return;
+  // Agar sirf 1-2 second mein fail ho raha hai, to wait karo
+  if (_providerIndex < NexStreamHelper.providerNames.length - 1) {
+    // VidSrc.xyz ke liye, dobara try karo ek baar 5 second baad
+    if (NexStreamHelper.providerNames[_providerIndex] == 'VidSrc.xyz') {
+      Future.delayed(const Duration(seconds: 3), () {
+        if (mounted && _loading && _error == null) {
+          // Phir se load karo same server pe
+          _loadCurrent();
+        }
       });
-      _loadCurrent();
-    } else {
-      if (mounted && !silent) {
-        setState(() {
-          _loading = false;
-          _error = 'All servers failed. Please check your internet or try again.';
-        });
-      }
+      return;
     }
+    setState(() {
+      _providerIndex++;
+      _loading = true;
+      _error = null;
+    });
+    _loadCurrent();
+  } else {
+    if (mounted && !silent) {
+      setState(() {
+        _loading = false;
+        _error = 'All servers failed. Please check your internet or try again.';
+      });
+    }
+  }
   }
 
   @override
