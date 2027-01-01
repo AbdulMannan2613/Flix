@@ -3805,11 +3805,10 @@ class _ShareScreenState extends State<ShareScreen> {
     );
   }
 }
-}
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
   @override
-  State<AdminScreen> createState() => _AdminScreenState();
+} State<AdminScreen> createState() => _AdminScreenState();
 class _AdminScreenState extends State<AdminScreen> {
   final _title = TextEditingController();
   final _desc = TextEditingController();
