@@ -1456,7 +1456,7 @@ onPageFinished: (_) {
                 ),
               ),
             ),
-
+          }
 // ---------------- APP LANGUAGE ----------------
 class Lang {
   static const _key = 'app_language';
