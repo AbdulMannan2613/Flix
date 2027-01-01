@@ -461,15 +461,12 @@ class Tmdb {
 
 // ---------------- MULTI-PROVIDER HELPER ----------------
 class NexStreamHelper {
-  // Sab 7 servers add kiye hain
+  // Sab 4 servers add kiye hain
   static const List<String> providerNames = [
     'VidSrc.to', 
-    'VidSrc.xyz', 
-    'SmashyStream', 
-    '2Embed', 
-    'SuperEmbed', 
+    'VidSrc.xyz',  
+    'Vidlink.pro', 
     'VidFast', 
-    'Embed.su'
   ];
 
   static bool canPlay(Movie movie) =>
@@ -490,46 +487,28 @@ class NexStreamHelper {
     final isTv = movie.type == 'TV Show' || movie.type == 'Web Series';
     final timeParam = startSeconds > 0 ? '&t=$startSeconds' : '';
 
-    // Server 0: VidSrc.to
+    // Server 1: VidSrc.to
     if (providerIndex == 0) {
       if (isTv) return 'https://vidsrc.to/embed/tv/$id/$season/$ep';
       return 'https://vidsrc.to/embed/movie/$id$timeParam';
     }
     
-    // Server 1: VidSrc.xyz
+    // Server 2: VidSrc.xyz
     if (providerIndex == 1) {
       if (isTv) return 'https://vidsrc.xyz/embed/tv?tmdb=$id&season=$season&episode=$ep';
       return 'https://vidsrc.xyz/embed/movie?tmdb=$id$timeParam';
     }
     
-    // Server 2: SmashyStream
+    // Server 3: Vidlink.pro
     if (providerIndex == 2) {
-      if (isTv) return 'https://embed.smashystream.com/playere.php?tmdb=$id&season=$season&episode=$ep';
-      return 'https://embed.smashystream.com/playere.php?tmdb=$id';
+      if (isTv) return 'https://vidlink.pro/playere.php?tmdb=$id&season=$season&episode=$ep';
+      return 'https://vidlink.pro/playere.php?tmdb=$id';
     }
     
-    // Server 3: 2Embed
-    if (providerIndex == 3) {
-      if (isTv) return 'https://2embed.cc/embedtv/$id&s=$season&e=$ep';
-      return 'https://2embed.cc/embed/$id$timeParam';
-    }
-    
-    // Server 4: SuperEmbed
-    if (providerIndex == 4) {
-      if (isTv) return 'https://multiembed.mov/?video_id=$id&tmdb=1&s=$season&e=$ep';
-      return 'https://multiembed.mov/?video_id=$id&tmdb=1$timeParam';
-    }
-    
-    // Server 5: VidFast
+    // Server 4: VidFast
     if (providerIndex == 5) {
       if (isTv) return 'https://vidfast.pro/tv/$id/$season/$ep';
       return 'https://vidfast.pro/movie/$id';
-    }
-    
-    // Server 6: Embed.su
-    if (providerIndex == 6) {
-      if (isTv) return 'https://embed.su/embed/tv/$id/$season/$ep';
-      return 'https://embed.su/embed/movie/$id';
     }
 
     return '';
