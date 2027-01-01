@@ -1048,47 +1048,58 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
       ..setBackgroundColor(Colors.black)
       ..setNavigationDelegate(NavigationDelegate(
         // ---- FIXED AD BLOCKING: Block ALL ad navigation ----
-        onNavigationRequest: (request) {
+           onNavigationRequest: (request) {
           final uri = Uri.tryParse(request.url);
           final scheme = uri?.scheme.toLowerCase() ?? '';
 
-          // Block non-web links (intent://, market://, etc.)
-          if (scheme != 'http' && scheme != 'https' && scheme != 'about' && scheme != 'data' && scheme != 'blob') {
+          // Block non-web schemes
+          if (scheme != 'http' && scheme != 'https' && scheme != 'about' && 
+              scheme != 'data' && scheme != 'blob') {
             return NavigationDecision.prevent;
           }
 
-          // Block ad URLs by host
-          if (scheme == 'http' || scheme == 'https') {
-            final host = uri!.host.toLowerCase();
-            final fullUrl = request.url.toLowerCase();
+          // Block known ad domains
+          final host = uri?.host.toLowerCase() ?? '';
+          final fullUrl = request.url.toLowerCase();
 
-            // Check if this URL matches any known ad host
-            for (final adHost in _adBlockHosts) {
-              if (host.contains(adHost) || fullUrl.contains(adHost)) {
-                return NavigationDecision.prevent;
-              }
+          final adBlockHosts = [
+            'doubleclick.net', 'googlesyndication.com', 'googleadservices.com',
+            'google-analytics.com', 'googletagmanager.com', 'adservice.google.com',
+            'adsafeprotected.com', 'popads.net', 'popadscdn.net',
+            'propellerads.com', 'exoclick.com', 'trafficjunky.com',
+            'adsterra.com', 'adcash.com', 'taboola.com', 'outbrain.com',
+            'revcontent.com', 'criteo.com', 'criteo.net',
+            'adnxs.com', 'rubiconproject.com', 'pubmatic.com', 'openx.net',
+            'quantserve.com', 'scorecardresearch.com', 'comscore.com',
+          ];
+
+          for (final ad in adBlockHosts) {
+            if (host.contains(ad) || fullUrl.contains(ad)) {
+              return NavigationDecision.prevent;
             }
+          }
 
-            // Check for ad keywords in URL path
-            final path = uri.path.toLowerCase();
-            for (final kw in ['/pagead/', '/ad/', '/ads/', '/banner/', '/popup/', 
-                             'doubleclick', 'googlead', 'affiliate=', 'click=', 
-                             '?ad=', '&ad=', 'adunit', 'ad_type']) {
-              if (path.contains(kw) || fullUrl.contains(kw)) {
-                return NavigationDecision.prevent;
-              }
+          // Block ad keywords in URL
+          final path = uri?.path.toLowerCase() ?? '';
+          for (final kw in ['/pagead/', '/ads/', '/banner/', '/popup/',
+                           'affiliate=', 'click=', '?ad=', '&ad=', 'pixel=']) {
+            if (path.contains(kw) || fullUrl.contains(kw)) {
+              return NavigationDecision.prevent;
             }
+          }
 
-            // Block navigation to different domains (ad redirects/popups)
-            if (request.isMainFrame && rootOf(host) != rootOf(embedHost)) {
-              // Allow only the current embed provider and common CDNs
-              final allowedHosts = ['vidsrc', 'smashystream', '2embed', 'multiembed', 
-                                   'vidfast', 'embed.su', 'embed.smashystream',
-                                   'image.tmdb.org', 'themoviedb.org'];
-              final isAllowed = allowedHosts.any((a) => host.contains(a));
-              if (!isAllowed) {
-                return NavigationDecision.prevent;
+          // Allow normal navigation, block cross-domain popups
+          if (request.isMainFrame && uri != null) {
+            final currentHost = Uri.parse(url).host;
+            if (host != currentHost && !host.contains(currentHost) && !currentHost.contains(host)) {
+              // Allow common CDNs
+              final allowed = ['vidsrc', 'smashystream', '2embed', 'multiembed',
+                              'vidfast', 'embed.su', 'image.tmdb.org', 'themoviedb.org'];
+              bool ok = false;
+              for (final a in allowed) {
+                if (host.contains(a)) { ok = true; break; }
               }
+              if (!ok) return NavigationDecision.prevent;
             }
           }
 
@@ -1099,22 +1110,22 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
             setState(() { _loading = true; _error = null; });
           }
         },
-        onPageFinished: (_) {
+         onPageFinished: (_) {
           if (mounted && gen == _loadGen) {
-            // Inject ad-blocking JavaScript into the page
-            _controller?.runJavaScript('''
-              window.open = function() { console.log('Ad blocked'); return null; };
-              try {
-                Object.defineProperty(window, 'top', { get: function() { return window; } });
-              } catch(e) {}
-            ''');
+            // Simple ad-block injection - no complex string interpolation
+            _controller?.runJavaScript("""
+              window.open = function() { return null; };
+              window.alert = function() {};
+            """);
 
-            // Run full ad blocker
+            // Inject full ad blocker
             final adJs = _getAdBlockJavaScript();
             _controller?.runJavaScript(adJs);
 
-            // Inject CSS to hide ad elements
-            _controller?.runJavaScript('''
+            setState(() => _loading = false);
+            _startProgressTracker();
+          }
+        },
 (function() {
   var style = document.createElement('style');
   style.id = '__flix_adblock_style';
