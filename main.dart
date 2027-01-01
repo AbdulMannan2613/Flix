@@ -1126,59 +1126,71 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
             _startProgressTracker();
           }
         },
+   onPageFinished: (_) {
+          if (mounted && gen == _loadGen) {
+            // Simple ad-block injection
+            _controller?.runJavaScript("""
+              window.open = function() { return null; };
+              window.alert = function() {};
+            """);
+
+            // Inject full ad blocker
+            final adJs = _getAdBlockJavaScript();
+            _controller?.runJavaScript(adJs);
+
+            // Inject CSS to hide ad containers
+            _controller?.runJavaScript("""
 (function() {
   var style = document.createElement('style');
   style.id = '__flix_adblock_style';
-  style.textContent = `
-    /* Hide common ad containers */
-    [class*="ad-"]:not([class*="adult"]):not([class*="admin"]):not([class*="adventure"]),
-    [class*="ads-"]:not([class*="adsense"]),
-    [id*="ad-"]:not([id*="adult"]),
-    [id*="ads-"],
-    iframe[src*="doubleclick"],
-    iframe[src*="ads"],
-    iframe[src*="adservice"],
-    iframe[src*="popad"],
-    iframe[src*="propeller"],
-    iframe[src*="exoclick"],
-    iframe[src*="adsterra"],
-    iframe[src*="adcash"],
-    iframe[src*="taboola"],
-    iframe[src*="outbrain"],
-    iframe[src*="revcontent"],
-    .adsbygoogle, .adsense, .advertisement,
-    [data-ad], [data-adunit],
-    div[style*="z-index: 999"], 
-    div[style*="z-index: 9999"],
-    div[style*="z-index: 99999"],
-    div[style*="position: fixed"][style*="bottom"],
-    div[style*="position: fixed"][style*="top"]:not([role]),
-    .overlay:not([role="dialog"]):not([role="alertdialog"]),
-    #interstitial, #overlay, #popup,
-    [aria-label="Advertisement"],
-    .ad-container, .ad-wrapper, .ad-sponsor {
-      display: none !important;
-      visibility: hidden !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
-      width: 0 !important;
-      height: 0 !important;
-      overflow: hidden !important;
-      position: absolute !important;
-      z-index: -9999 !important;
-    }
-    /* Ensure video element is visible */
-    video, .video-js, .jwplayer, .mejs-container,
-    [class*="player"], [id*="player"],
-    [class*="video"], [id*="video"] {
-      display: block !important;
-      visibility: visible !important;
-      z-index: auto !important;
-    }
-  `;
+  style.textContent = [
+    '[class*="ad-"]:not([class*="adult"]):not([class*="admin"]):not([class*="adventure"]),',
+    '[class*="ads-"]:not([class*="adsense"]),',
+    '[id*="ad-"]:not([id*="adult"]),',
+    '[id*="ads-"],',
+    'iframe[src*="doubleclick"],',
+    'iframe[src*="ads"],',
+    'iframe[src*="adservice"],',
+    'iframe[src*="popad"],',
+    'iframe[src*="propeller"],',
+    'iframe[src*="exoclick"],',
+    'iframe[src*="adsterra"],',
+    'iframe[src*="adcash"],',
+    'iframe[src*="taboola"],',
+    'iframe[src*="outbrain"],',
+    'iframe[src*="revcontent"],',
+    '.adsbygoogle, .adsense, .advertisement,',
+    '[data-ad], [data-adunit],',
+    'div[style*="z-index: 999"],',
+    'div[style*="z-index: 9999"],',
+    'div[style*="z-index: 99999"],',
+    'div[style*="position: fixed"][style*="bottom"],',
+    'div[style*="position: fixed"][style*="top"]:not([role]),',
+    '.overlay:not([role="dialog"]):not([role="alertdialog"]),',
+    '#interstitial, #overlay, #popup,',
+    '[aria-label="Advertisement"],',
+    '.ad-container, .ad-wrapper, .ad-sponsor {',
+    '  display: none !important;',
+    '  visibility: hidden !important;',
+    '  opacity: 0 !important;',
+    '  pointer-events: none !important;',
+    '  width: 0 !important;',
+    '  height: 0 !important;',
+    '  overflow: hidden !important;',
+    '  position: absolute !important;',
+    '  z-index: -9999 !important;',
+    '}',
+    'video, .video-js, .jwplayer, .mejs-container,',
+    '[class*="player"], [id*="player"],',
+    '[class*="video"], [id*="video"] {',
+    '  display: block !important;',
+    '  visibility: visible !important;',
+    '  z-index: auto !important;',
+    '}'
+  ].join('\\n');
   document.head.appendChild(style);
 })();
-''');
+""");
 
             setState(() => _loading = false);
             _startProgressTracker();
