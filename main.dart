@@ -616,7 +616,7 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
     'mouseflow', 'fullstory', 'sessioncam',
   ];
 
-  static const List<String> _adSelector = '''
+  static const String _adSelector = '''
     var _adSelectors = [
       'iframe[src*="doubleclick"]', 'iframe[src*="ads"]', 'iframe[src*="adservice"]',
       'iframe[id*="google_ads"]', 'iframe[id*="ad-"]', 'iframe[id*="ads-"]',
@@ -1108,22 +1108,6 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
         onPageStarted: (_) {
           if (mounted && gen == _loadGen) {
             setState(() { _loading = true; _error = null; });
-          }
-        },
-         onPageFinished: (_) {
-          if (mounted && gen == _loadGen) {
-            // Simple ad-block injection - no complex string interpolation
-            _controller?.runJavaScript("""
-              window.open = function() { return null; };
-              window.alert = function() {};
-            """);
-
-            // Inject full ad blocker
-            final adJs = _getAdBlockJavaScript();
-            _controller?.runJavaScript(adJs);
-
-            setState(() => _loading = false);
-            _startProgressTracker();
           }
         },
    onPageFinished: (_) {
