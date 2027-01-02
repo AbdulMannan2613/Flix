@@ -1456,7 +1456,12 @@ onPageFinished: (_) {
                 ),
               ),
             ),
-          }
+          ]),
+        ),
+      );
+  }
+}
+
 // ---------------- APP LANGUAGE ----------------
 class Lang {
   static const _key = 'app_language';
@@ -3803,13 +3808,13 @@ class _ShareScreenState extends State<ShareScreen> {
         ]),
       ),
     );
-  }
 }
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
   @override
 }
   State<AdminScreen> createState() => _AdminScreenState();
+}
 class _AdminScreenState extends State<AdminScreen> {
   final _title = TextEditingController();
   final _desc = TextEditingController();
