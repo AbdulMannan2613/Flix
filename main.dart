@@ -41,7 +41,8 @@ const String kUpiPayee = 'Flix';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  kLightMode = computeLightMode();
+  // kLightMode = computeLightMode();  // Comment karo
+  kLightMode = false;  // Sirf dark mode
   // Keep decoded posters in memory much longer so they never blink away while scrolling / navigating.
   PaintingBinding.instance.imageCache.maximumSizeBytes = 300 << 20;
   PaintingBinding.instance.imageCache.maximumSize = 3000;
@@ -393,19 +394,19 @@ class Tmdb {
     try {
       final dio = _dio();
       final results = await Future.wait([
-        dio.get('https://api.themoviedb.org/3/search/movie',
-            queryParameters: {'api_key': kTmdbApiKey, 'language': 'hi-IN', 'query': query, 'page': 1, 'include_adult': false}),
-        dio.get('https://api.themoviedb.org/3/search/movie',
-            queryParameters: {'api_key': kTmdbApiKey, 'language': 'en-US', 'query': query, 'page': 1, 'include_adult': false}),
-        dio.get('https://api.themoviedb.org/3/search/tv',
-            queryParameters: {'api_key': kTmdbApiKey, 'language': 'hi-IN', 'query': query, 'page': 1, 'include_adult': false}),
-        dio.get('https://api.themoviedb.org/3/search/tv',
-            queryParameters: {'api_key': kTmdbApiKey, 'language': 'en-US', 'query': query, 'page': 1, 'include_adult': false}),
-        dio.get('https://api.themoviedb.org/3/search/movie',
-            queryParameters: {'api_key': kTmdbApiKey, 'language': 'en-US', 'query': query, 'page': 2, 'include_adult': false}),
-        dio.get('https://api.themoviedb.org/3/search/tv',
-            queryParameters: {'api_key': kTmdbApiKey, 'language': 'en-US', 'query': query, 'page': 2, 'include_adult': false}),
-      ]).timeout(const Duration(seconds: 10));
+  dio.get('https://api.themoviedb.org/3/search/movie',
+      queryParameters: {'api_key': kTmdbApiKey, 'language': 'en-US', 'query': query, 'page': 1, 'include_adult': false}),
+  dio.get('https://api.themoviedb.org/3/search/tv',
+      queryParameters: {'api_key': kTmdbApiKey, 'language': 'en-US', 'query': query, 'page': 1, 'include_adult': false}),
+  dio.get('https://api.themoviedb.org/3/search/movie',
+      queryParameters: {'api_key': kTmdbApiKey, 'language': 'en-US', 'query': query, 'page': 2, 'include_adult': false}),
+  dio.get('https://api.themoviedb.org/3/search/tv',
+      queryParameters: {'api_key': kTmdbApiKey, 'language': 'en-US', 'query': query, 'page': 2, 'include_adult': false}),
+  dio.get('https://api.themoviedb.org/3/search/movie',
+      queryParameters: {'api_key': kTmdbApiKey, 'language': 'hi-IN', 'query': query, 'page': 1, 'include_adult': false}),
+  dio.get('https://api.themoviedb.org/3/search/tv',
+      queryParameters: {'api_key': kTmdbApiKey, 'language': 'hi-IN', 'query': query, 'page': 1, 'include_adult': false}),
+]);timeout(const Duration(seconds: 10));
       final hiById = <String, Map<String, dynamic>>{};
       for (final raw in ((results[0].data?['results'] as List?) ?? [])) {
         final m = Map<String, dynamic>.from(raw as Map);
@@ -461,12 +462,11 @@ class Tmdb {
 
 // ---------------- MULTI-PROVIDER HELPER ----------------
 class NexStreamHelper {
-  // Sab 4 servers add kiye hain
+  // 3 servers: VidSrc.to, HDHub4u, Korean Web Series
   static const List<String> providerNames = [
-    'VidSrc.to', 
-    'VidSrc.xyz',  
-    'Vidlink.pro', 
-    'VidFast', 
+    'server 1',
+    'server 2',
+    'server 3',  // Korean/International web series Hindi me
   ];
 
   static bool canPlay(Movie movie) =>
@@ -482,33 +482,32 @@ class NexStreamHelper {
   static String buildEmbedUrl(Movie movie, {int providerIndex = 0, int episodeIndex = 0, int season = 1, int startSeconds = 0}) {
     final id = _tmdbId(movie);
     if (id == null) return '';
-    
+
     final ep = episodeIndex + 1;
-    final isTv = movie.type == 'TV Show' || movie.type == 'Web Series';
+    final isTv = movie.type == 'TV Show' || movie.type == 'Web Series' || movie.type == 'Anime';
     final timeParam = startSeconds > 0 ? '&t=$startSeconds' : '';
 
-    // Server 1: VidSrc.to
+    // Server 0: VidSrc.to
     if (providerIndex == 0) {
       if (isTv) return 'https://vidsrc.to/embed/tv/$id/$season/$ep';
       return 'https://vidsrc.to/embed/movie/$id$timeParam';
     }
-    
-    // Server 2: VidSrc.xyz
+
+    // Server 1: HDHub4u
     if (providerIndex == 1) {
-      if (isTv) return 'https://vidsrc.xyz/embed/tv?tmdb=$id&season=$season&episode=$ep';
-      return 'https://vidsrc.xyz/embed/movie?tmdb=$id$timeParam';
+      if (isTv) {
+        if (startSeconds > 0) return 'https://new19.hdhub4u.cl/tv/$id-$season-$ep?t=$startSeconds';
+        return 'https://new19.hdhub4u.cl/tv/$id-$season-$ep';
+      } else {
+        if (startSeconds > 0) return 'https://new19.hdhub4u.cl/movie/$id?t=$startSeconds';
+        return 'https://new19.hdhub4u.cl/movie/$id';
+      }
     }
-    
-    // Server 3: VidLink.pro
-    if (providerIndex == 7) {
-      if (isTv) return 'https://vidlink.pro/tv/$id/$season/$ep?autoplay=true${startSeconds > 0 ? '&t=$startSeconds' : ''}';
-      return 'https://vidlink.pro/movie/$id?autoplay=true${startSeconds > 0 ? '&t=$startSeconds' : ''}';
-    }
-    
-    // Server 4: VidFast
-    if (providerIndex == 5) {
-      if (isTv) return 'https://vidfast.pro/tv/$id/$season/$ep';
-      return 'https://vidfast.pro/movie/$id';
+
+    // Server 2: AsianCrush (Korean/International Web Series Hindi Dubbed)
+    if (providerIndex == 2) {
+      if (isTv) return 'https://www.asiancrush.com/embed/tv/$id/$season/$ep';
+      return 'https://www.asiancrush.com/embed/movie/$id$timeParam';
     }
 
     return '';
@@ -641,9 +640,9 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
   ''';
 
   bool get _isSeries =>
-      widget.movie.type == 'TV Show' || widget.movie.type == 'Web Series';
+    widget.movie.type == 'TV Show' || widget.movie.type == 'Web Series' || widget.movie.type == 'Anime';
 
-  int get _episodeCount => 100; // Unlimited episodes - server handle karega
+  int get _episodeCount => 1000; // Unlimited episodes - server handle karega
   
   @override
   void initState() {
@@ -1678,18 +1677,11 @@ class _FlixAppState extends State<FlixApp> with WidgetsBindingObserver {
     super.dispose();
   }
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) {
-      _pausedAt = DateTime.now();
-    } else if (state == AppLifecycleState.resumed) {
-      final at = _pausedAt;
-      _pausedAt = null;
-      // Only switch day/night after a long break so a movie is never interrupted.
-      if (at == null || DateTime.now().difference(at).inMinutes < 30) return;
-      final l = computeLightMode();
-      if (l != kLightMode && mounted) setState(() { kLightMode = l; _themeGen++; });
-    }
-  }
+void didChangeAppLifecycleState(AppLifecycleState state) {
+  // Is poori method ko comment karo ya delete karo
+  // if (state == AppLifecycleState.paused) { ... }
+}
+  
   @override
   Widget build(BuildContext context) {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
@@ -2066,7 +2058,7 @@ class Prefs {
     if (invited >= 3) d += 5;
     if (invited >= 5) d += 10;
     if (invited >= 7) d += 15;
-    if (invited >= 10) d += 3650;
+    if (invited >= 10) d += 30;
     return d;
   }
 }
@@ -2492,10 +2484,67 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           itemCount: list.length,
           separatorBuilder: (_, __) => const SizedBox(width: 8),
-          itemBuilder: (context, i) => SizedBox(width: 110, child: MovieCard(movie: list[i], width: 110)),
+          itemBuilder: (context, i) {
+            Widget rankWidget;
+            if (i == 0) {
+              rankWidget = Positioned(
+                top: 0, left: 0,
+                child: Container(
+                  width: 36, height: 36,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFFD700), // Gold
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.emoji_events, color: Colors.white, size: 20),
+                  ),
+                ),
+              );
+            } else if (i == 1) {
+              rankWidget = Positioned(
+                top: 0, left: 0,
+                child: Container(
+                  width: 36, height: 36,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFC0C0C0), // Silver
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.emoji_events, color: Colors.white70, size: 20),
+                  ),
+                ),
+              );
+            } else if (i == 2) {
+              rankWidget = Positioned(
+                top: 0, left: 0,
+                child: Container(
+                  width: 36, height: 36,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFCD7F32), // Bronze
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.emoji_events, color: Colors.white54, size: 20),
+                  ),
+                ),
+              );
+            } else {
+              rankWidget = const SizedBox.shrink();
+            }
+
+            return SizedBox(
+              width: 110,
+              child: Stack(
+                children: [
+                  MovieCard(movie: list[i], width: 110),
+                  rankWidget,
+                ],
+              ),
+            );
+          },
         ),
       );
-
+  
   Widget _grid(List<Movie> list) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: GridView.builder(
@@ -2514,16 +2563,22 @@ class _HomeScreenState extends State<HomeScreen> {
     final out = <Widget>[];
     void add(String titleKey, List<Movie> list, {bool row = false}) {
       if (list.isEmpty) return;
-      out.add(_sectionTitle(Lang.t(titleKey)));
+      out.add(_sectionTitle(titleKey));
       out.add(row ? _row(list) : _grid(list));
       out.add(const SizedBox(height: 20));
     }
-    add('trendingMovies', of('Movie', true).take(20).toList(), row: true);
-    add('trendingWeb', of('Web Series', true).take(20).toList(), row: true);
-    add('trendingTv', of('TV Show', true).take(20).toList(), row: true);
-    add('popularMovies', of('Movie', false).take(_gridLimit).toList());
-    add('popularWeb', of('Web Series', false).take(_gridLimit).toList());
-    add('popularTv', of('TV Show', false).take(_gridLimit).toList());
+
+    // Trendings
+    add('Trending Movies', of('Movie', true).take(20).toList(), row: true);
+    add('Trending Web Series', of('Web Series', true).take(20).toList(), row: true);
+    add('Trending Anime', of('Anime', true).take(20).toList(), row: true);
+    add('Trending TV Shows', of('TV Show', true).take(20).toList(), row: true);
+
+    // Popular
+    add('Popular Movies', of('Movie', false).take(_gridLimit).toList());
+    add('Popular Web Series', of('Web Series', false).take(_gridLimit).toList());
+    add('Popular Anime', of('Anime', false).take(_gridLimit).toList());
+    add('Popular TV Shows', of('TV Show', false).take(_gridLimit).toList());
     return out;
   }
 
@@ -2683,7 +2738,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   final Set<String> _genresSelected = {};
   String _year = 'All';
   String _sort = 'Popularity';
-  final _genres = ['Adventure', 'Romance', 'Horror', 'Family', 'Action', 'Thriller', 'Comedy', 'Drama'];
+  final _genres = ['Adventure', 'Romance', 'Horror', 'Family', 'Action', 'Thriller', 'Comedy', 'Drama', 'Anime'];
   final _years = ['All', '2026', '2025', '2024', '2023', '2022'];
   final _sorts = ['Popularity', 'Latest', 'Top today'];
 
