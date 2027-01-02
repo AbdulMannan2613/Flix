@@ -647,7 +647,7 @@ class _NexStreamPlayerScreenState extends State<NexStreamPlayerScreen> {
   @override
   void initState() {
     super.initState();
-    _episodeIndex = widget.episodeIndex.clamp(0, _episodeCount - 1);
+    _episodeIndex = widget.episodeIndex >= 0 ? widget.episodeIndex : 0;
     SystemChrome.setPreferredOrientations(
         [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
