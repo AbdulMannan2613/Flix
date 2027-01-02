@@ -406,7 +406,7 @@ class Tmdb {
       queryParameters: {'api_key': kTmdbApiKey, 'language': 'hi-IN', 'query': query, 'page': 1, 'include_adult': false}),
   dio.get('https://api.themoviedb.org/3/search/tv',
       queryParameters: {'api_key': kTmdbApiKey, 'language': 'hi-IN', 'query': query, 'page': 1, 'include_adult': false}),
-]);timeout(const Duration(seconds: 10));
+]).timeout(const Duration(seconds: 10));
       final hiById = <String, Map<String, dynamic>>{};
       for (final raw in ((results[0].data?['results'] as List?) ?? [])) {
         final m = Map<String, dynamic>.from(raw as Map);
@@ -2855,7 +2855,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               );
             },
           ),
-
+        ),
+      ]),
+    );
+  }
+}
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
   @override
