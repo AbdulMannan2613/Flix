@@ -2492,7 +2492,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Container(
                   width: 36, height: 36,
                   decoration: const BoxDecoration(
-                    color: Color(0xFFFFD700), // Gold
+                    color: Color(0xFFFFD700),
                     shape: BoxShape.circle,
                   ),
                   child: const Center(
@@ -2506,7 +2506,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Container(
                   width: 36, height: 36,
                   decoration: const BoxDecoration(
-                    color: Color(0xFFC0C0C0), // Silver
+                    color: Color(0xFFC0C0C0),
                     shape: BoxShape.circle,
                   ),
                   child: const Center(
@@ -2520,7 +2520,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Container(
                   width: 36, height: 36,
                   decoration: const BoxDecoration(
-                    color: Color(0xFFCD7F32), // Bronze
+                    color: Color(0xFFCD7F32),
                     shape: BoxShape.circle,
                   ),
                   child: const Center(
