@@ -2835,19 +2835,26 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               if (_sort == 'Latest') list.sort((a, b) => b.year.compareTo(a.year));
               else list.sort((a, b) => b.rating.compareTo(a.rating));
               if (list.isEmpty) return Center(child: Text(Lang.t('noCategory'), textAlign: TextAlign.center, style: const TextStyle(color: kGrey)));
-              return GridView.builder(
-                padding: const EdgeInsets.all(12),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, childAspectRatio: 0.58, crossAxisSpacing: 8, mainAxisSpacing: 12),
-                itemCount: list.length,
-                itemBuilder: (context, i) => MovieCard(movie: list[i], width: double.infinity),
+              return NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (notification is ScrollEndNotification) {
+                    setState(() {});
+                  }
+                  return false;
+                },
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: list.length,
+                  itemBuilder: (context, i) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: MovieCard(movie: list[i], width: double.infinity),
+                    );
+                  },
+                ),
               );
             },
           ),
-        ),
-      ]),
-    );
-  }
-}
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
